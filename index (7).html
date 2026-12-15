@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>和文英訳マスター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+JP:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f6f3e0; /* 参考書のクリーム色ベースに変更 */
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .hidden-screen {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 bg-[#74a85c]/10">
+
+    <!-- Main Container -->
+    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden min-h-[400px] flex flex-col relative border-b-[16px] border-[#74a85c]">
+        
+        <!-- Header -->
+        <header class="bg-[#f6f3e0] text-[#74a85c] pt-8 pb-6 px-6 text-center border-b-4 border-dashed border-[#74a85c]/40 relative">
+            <div class="inline-block bg-[#3e3129] text-[#f6f3e0] text-sm font-bold px-5 py-1.5 rounded-full mb-3 tracking-widest shadow-sm">大学入試</div>
+            <h1 class="text-4xl md:text-5xl font-black tracking-widest drop-shadow-sm mb-2">和文英訳<span class="text-2xl md:text-3xl ml-1">編</span></h1>
+            <p class="text-[#3e3129] font-bold tracking-widest text-xs md:text-sm bg-white/60 inline-block px-4 py-1.5 rounded-full">英作文ハイパートレーニング マスター</p>
+        </header>
+
+        <!-- Menu Screen -->
+        <div id="screen-menu" class="flex-1 flex flex-col p-6 fade-in">
+            <div class="mb-6 text-center">
+                <p class="text-[#3e3129] text-sm font-bold">一字一句正確に英訳しましょう。<br>句読点や大文字・小文字も判定されます。</p>
+            </div>
+
+            <div class="space-y-5 flex-1">
+                <!-- Range Selection -->
+                <div>
+                    <label class="block text-sm font-bold text-[#74a85c] mb-2">出題範囲</label>
+                    <div class="flex items-center gap-2">
+                        <select id="setting-range-start" class="flex-1 border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#74a85c] focus:ring-2 focus:ring-[#74a85c]/30 bg-white text-sm font-bold text-[#3e3129]">
+                        </select>
+                        <span class="text-[#3e3129] font-bold">〜</span>
+                        <select id="setting-range-end" class="flex-1 border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#74a85c] focus:ring-2 focus:ring-[#74a85c]/30 bg-white text-sm font-bold text-[#3e3129]">
+                        </select>
+                    </div>
+                    <p id="range-error" class="text-[#e06b4d] text-xs mt-1 hidden font-bold">開始番号は終了番号以下にしてください。</p>
+                </div>
+
+                <!-- Question Count -->
+                <div>
+                    <label class="block text-sm font-bold text-[#74a85c] mb-2">出題数 (選択範囲内から)</label>
+                    <select id="setting-count" class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#74a85c] focus:ring-2 focus:ring-[#74a85c]/30 bg-white font-bold text-[#3e3129]">
+                        <option value="all" selected>すべて</option>
+                        <option value="5">5問</option>
+                        <option value="10">10問</option>
+                    </select>
+                </div>
+
+                <!-- Order Mode -->
+                <div>
+                    <label class="block text-sm font-bold text-[#74a85c] mb-2">出題形式</label>
+                    <select id="setting-mode" class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#74a85c] focus:ring-2 focus:ring-[#74a85c]/30 bg-white font-bold text-[#3e3129]">
+                        <option value="sequential">順番通り (開始番号から順に)</option>
+                        <option value="random">ランダム</option>
+                        <option value="weakness">復習優先 (未出題・間違えた問題を優先)</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="btn-start" class="mt-8 w-full bg-[#74a85c] hover:bg-[#608f4b] text-white font-bold py-4 rounded-xl transition duration-200 shadow-md tracking-widest text-lg">
+                学習をスタート
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="screen-quiz" class="flex-1 flex flex-col p-6 hidden-screen fade-in">
+            <div class="flex justify-between items-center mb-6 border-b-2 border-gray-100 pb-4">
+                <span id="quiz-progress" class="text-[#74a85c] font-black bg-[#f6f3e0] border border-[#74a85c]/30 px-4 py-1.5 rounded-full text-sm">Question 1 / 5</span>
+                <span id="quiz-id" class="text-white bg-[#e06b4d] font-bold px-3 py-1 rounded shadow-sm text-sm tracking-wider">No. 001</span>
+            </div>
+
+            <div class="flex-1 flex flex-col">
+                <h2 class="text-xl md:text-2xl font-black text-[#3e3129] mb-6 leading-relaxed border-l-[6px] border-[#74a85c] pl-4 py-2 bg-gray-50 rounded-r-xl" id="quiz-ja">
+                    <!-- Japanese text here -->
+                </h2>
+
+                <div class="mb-4">
+                    <input type="text" id="quiz-input" autocomplete="off" placeholder="英文を入力してください..." class="w-full border-2 border-gray-300 rounded-xl p-4 text-lg focus:outline-none focus:border-[#74a85c] focus:ring-4 focus:ring-[#74a85c]/20 transition font-mono font-bold text-[#3e3129]">
+                </div>
+
+                <div id="quiz-feedback" class="hidden rounded-xl p-4 mb-4 border">
+                    <p id="feedback-title" class="font-bold text-lg mb-1"></p>
+                    <p id="feedback-correct-answer" class="font-mono text-sm md:text-base break-words"></p>
+                </div>
+
+                <div class="mt-auto pt-4 flex gap-4">
+                    <button id="btn-check" class="flex-1 bg-[#74a85c] hover:bg-[#608f4b] text-white font-bold py-4 rounded-xl transition duration-200 text-lg tracking-widest shadow-md">
+                        判定する
+                    </button>
+                    <button id="btn-next" class="hidden flex-1 bg-[#3e3129] hover:bg-[#2a211b] text-white font-bold py-4 rounded-xl transition duration-200 text-lg tracking-widest shadow-md">
+                        次の問題へ
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="screen-result" class="flex-1 flex flex-col p-6 hidden-screen fade-in">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-black text-[#3e3129] mb-4">学習完了！</h2>
+                <div class="inline-block bg-[#e06b4d] text-white px-8 py-3 rounded-full shadow-md">
+                    <p id="result-score" class="text-xl md:text-2xl font-bold tracking-wider"></p>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto mb-6">
+                <h3 class="font-bold text-[#74a85c] text-lg mb-3 border-b-2 border-[#74a85c]/30 pb-2 flex items-center gap-2" id="mistakes-title">
+                    間違えた問題
+                </h3>
+                <ul id="mistakes-list" class="space-y-4">
+                    <!-- Mistakes will be populated here -->
+                </ul>
+            </div>
+
+            <button id="btn-home" class="w-full bg-[#74a85c] hover:bg-[#608f4b] text-white font-bold py-4 rounded-xl transition duration-200 shadow-md tracking-widest text-lg">
+                トップに戻る
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // Data Definition & Corrections
+        // ==========================================
+        const rawData = [
+            { ja: "あなたは朝食に何を食べますか。", en: "What do you eat for breakfast?" },
+            { ja: "何が彼女を怒らせたのですか。", en: "What made her angry?" },
+            { ja: "この新型の携帯電話についてどう思いますか。", en: "What do you think about this new type of cell phone?" },
+            { ja: "海外旅行をするのはどんな感じですか。", en: "What is it like to travel abroad?" },
+            { ja: "この仕事をするのにどのくらいの時間が必要になるでしょうか。", en: "How much time will be necessary to do this work?" },
+            { ja: "初心者にはどちらの本がよりよいですか。", en: "Which book is better for beginners?" },
+            { ja: "いつ雨が止むとあなたは思いますか。", en: "When do you think it will stop raining?" },
+            { ja: "明日の天気はどうなると天気予報では言っていますか。", en: "What does the weather forecast say the weather will be like tomorrow?" },
+            { ja: "この問題を解ける子どもはいません。", en: "No children can solve this problem." },
+            { ja: "私はそれに関しては何も知りません。", en: "I don't know anything about it." },
+            { ja: "新聞に載っていることすべてが真実とは限らない。", en: "Not everything in newspapers is true." },
+            { ja: "私は彼の言うことすべてを信じているわけではない。", en: "I don't believe everything that he says." },
+            { ja: "英語をうまく話せる日本人は少ない。", en: "Few Japanese people speak English well." },
+            { ja: "彼はほとんど両親に手紙を書かない。", en: "He seldom writes to his parents." },
+            { ja: "私は4月10日から20日までロンドンに滞在します。", en: "I am staying in London from April 10th to the 20th." },
+            { ja: "決勝戦は6時に始まります。", en: "The final begins at six." },
+            { ja: "暇なときあなたは何をしていますか。", en: "What do you do in your spare time?" },
+            { ja: "私は今度の夏、海外旅行をしようかと考えています。", en: "I am thinking about traveling abroad next summer." },
+            { ja: "公園を散歩しているときに友達の一人に会った。", en: "While I was taking a walk in the park, I met a friend." },
+            { ja: "日が暮れるときに私はまだゴールに向けて走っているでしょう。", en: "When the sun sets, I will still be running toward the goal." },
+            { ja: "彼は留学することに決め、今そのための準備をしている。", en: "He has decided to study abroad, and now he is preparing for it." },
+            { ja: "雨降って地固まる。", en: "The ground becomes firm after it has rained." },
+            { ja: "私は6年間英語を勉強しているが、実際に話したことはない。", en: "I have been studying English for six years, but I have never actually spoken it." },
+            { ja: "子どもの頃、私は3年間香港に住んでいた。", en: "I lived in Hong Kong for three years when I was a child." },
+            { ja: "その本は思ったよりおもしろかった。", en: "The book was more interesting than I had thought." },
+            { ja: "先日古い友人に会ったが、すっかり変わっているのに驚いた。", en: "The other day I met an old friend, but I was surprised that he had changed a lot." },
+            { ja: "その村には行ったことがあったので大地震で被害を受けたと聞いて驚いた。", en: "I was surprised to hear that the village was damaged by a big earthquake because I had been there." },
+            { ja: "彼はその町を旅立つまで1週間滞在していた。", en: "He had been staying in the city for a week when he left it." },
+            { ja: "天気予報は雨が降ると言っていたが全然降らなかった。", en: "The weather forecast said it would rain, but it didn't at all." },
+            { ja: "彼は何か食べるものがほしいと言った。", en: "He said that he wanted something to eat." },
+            { ja: "いつ次の会議が開かれるかは、はっきりしていません。", en: "It is not clear when the next meeting will be held." },
+            { ja: "彼がどのくらい英語を話せるのかはだれも知らない。", en: "Nobody knows how well he speaks English." },
+            { ja: "私たちは彼の日本史に関する造詣の深さに驚いた。", en: "We were surprised at how much he knew about Japanese history." },
+            { ja: "私は昨日の自分の振る舞いを恥じている。", en: "I am ashamed that I behaved badly yesterday." },
+            { ja: "眠りの長さより深さのほうが大切だ。", en: "How deeply you sleep is more important than how long you sleep." },
+            { ja: "読書のすばらしさに気づいている人は少ない。", en: "Few people realize how wonderful reading is." },
+            { ja: "彼女は私に「あなたのところに遊びに行くわ」と言った。", en: "She told me that she would come to see me." },
+            { ja: "彼は私に「君はどっちがほしい?」とたずねた。", en: "He asked me which I wanted." },
+            { ja: "彼は「先週の日曜日に彼女に会ったよ」と言っていた。", en: "He said that he had seen her the previous Sunday." },
+            { ja: "彼女は「明日、ひま?」と私にたずねた。", en: "She asked me if I would be free the next day." },
+            { ja: "父は私に「もう少し真面目に勉強しなさい」と言った。", en: "My father told me to study a little harder." },
+            { ja: "彼女は私に「明日、一緒に買い物に行こう」と言った。", en: "She suggested to me that we go shopping the next day." },
+            { ja: "運動をする人は長生きする傾向がある。", en: "People who get exercise tend to live long." },
+            { ja: "イタリアは私が一番好きな国です。", en: "Italy is the country which I like best." },
+            { ja: "若いうちはいろいろなことが学べる本を読むべきだ。", en: "While you are young, you should read books from which you can learn a lot." },
+            { ja: "スイカというのは切符を買わずに電車に乗れるシステムです。", en: "Suica is a system thanks to which you can take trains without buying a ticket." },
+            { ja: "私は彼女が好みそうだと思うCDをあげた。", en: "I gave her a CD which I thought she would like." },
+            { ja: "だれもが勝つと思っていた選手が負けたので私は驚いた。", en: "I was surprised that the player who everyone thought would win was beaten." },
+            { ja: "彼は自分が正しいと思うことをした。", en: "He did what he thought was right." },
+            { ja: "私がその国を旅行中に驚いたのは、何もかもが高いということだった。", en: "What I was surprised at while I was traveling in that country was that everything was expensive there." },
+            { ja: "どんな情報も手に入れられるインターネットは、われわれの生活を一変させた。", en: "The Internet has changed our lives because you can get any information on it." },
+            { ja: "6年間英語を習った日本人が英語をあまり話せないのは奇妙だ。", en: "It is strange that Japanese people cannot speak English very well, though they have studied it for six years." },
+            { ja: "たいていの人は自分の生まれ育った場所が好きだ。", en: "Most people love the place where they were born and brought up." },
+            { ja: "車に頼らざるを得ない田舎での生活はあまり健康的ではない。", en: "Life is not very healthy in the country, because you have to depend on your car." },
+            { ja: "駅への行き方を教えてくれませんか。", en: "Could you tell me how to get to the station?" },
+            { ja: "話し方で彼は大阪出身だとわかる。", en: "You can see that he comes from Osaka from the way he talks." },
+            { ja: "今度の日曜日にガールフレンドと海に行く予定です。", en: "I am going to the beach with my girlfriend next Sunday." },
+            { ja: "次の信号を右に曲がればすぐに駅が見えます。", en: "If you turn right at the next traffic light, you will see the station." },
+            { ja: "携帯電話は今日の日本では必要不可欠だ。", en: "The cell phone is indispensable in Japan today." },
+            { ja: "家に帰る途中、私はにわか雨にあった。", en: "I was caught in a shower on my way home." },
+            { ja: "今年の夏は例年にないくらい暑かった。", en: "It was unusually hot this summer." },
+            { ja: "環境にやさしい車が、今、話題になっている。", en: "Everyone is talking about environmentally-friendly cars these days." },
+            { ja: "彼女はその知らせに驚いたので、ほとんど気を失いそうになった。", en: "She was so surprised at the news that she almost fainted." },
+            { ja: "彼は寝る暇もないくらい宿題で忙しかった。", en: "He was so busy with his homework that he didn't have time to sleep." },
+            { ja: "彼は急いでいたのでドアのカギを閉めるのを忘れた。", en: "He was in such a hurry that he forgot to lock the door." },
+            { ja: "それは感動的な映画だったので、彼は涙を抑えられなかった。", en: "It was such a moving film that he couldn't help crying." },
+            { ja: "おっしゃっていることがわかるように、もう少しゆっくり話していただけませんか。", en: "Could you speak a little more slowly so that I can understand what you are saying?" },
+            { ja: "風邪をひかないように、彼は旅行にセーターを持って行った。", en: "He took a sweater on his trip so that he would not catch a cold." },
+            { ja: "たとえ雨が強く降っていても、彼はかさを持たずに出かける。", en: "Even if it rains hard, he doesn't take his umbrella when he goes out." },
+            { ja: "どんな仕事をするのでも、ベストを尽くすように心がけなければいけない。", en: "No matter what job you do, you should try to do your best." },
+            { ja: "台風のためにその町の多くの家屋が浸水した。", en: "Many houses in the town were flooded because of the typhoon." },
+            { ja: "彼はとても疲れていたので学校に行きたくなかった。", en: "He was very tired, so he didn't feel like going to school." },
+            { ja: "私は君と同じくらい事態を憂いている。", en: "I am as worried about the situation as you are." },
+            { ja: "私も彼と同じくらい大きな犬を飼っている。", en: "I have as big a dog as he does." },
+            { ja: "彼は食費と同じくらいのお金を洋服に使っている。", en: "He spends as much money on clothes as he does on food." },
+            { ja: "沖縄では冬も東京の春と同じくらい暖かい。", en: "It is as warm in Okinawa in winter as it is in Tokyo in spring." },
+            { ja: "彼は数学より物理が得意だ。", en: "He is better at physics than he is at math." },
+            { ja: "東京より香港のほうが土地の価格は高い。", en: "Land prices are higher in Hong Kong than they are in Tokyo." },
+            { ja: "喫煙者は非喫煙者より肺ガンにかかる確率が高い。", en: "Smokers are more likely to get lung cancer than non-smokers are." },
+            { ja: "その映画はうわさ以上におもしろい。", en: "The movie is more fun than people say it is." },
+            { ja: "若いうちはできる限りたくさんの本を読むように心がけなさい。", en: "You should try to read as many books as possible while you are young." },
+            { ja: "彼は私の倍の時間を英語の勉強に使っている。", en: "He spends twice as much time studying English as I do." },
+            { ja: "最近、英語を学ぶためにアメリカに行く学生が増えている。", en: "These days more and more students are going to the U.S. to study English." },
+            { ja: "最近の若者は家族と話す時間が減っている。", en: "Young people these days are spending less time talking with their families than before." },
+            { ja: "多くの言葉を話せるほど、海外旅行は簡単になる。", en: "The more languages you can speak, the more easily you can travel abroad." },
+            { ja: "たばこを吸えば吸うほど、ガンにかかる確率が高まる。", en: "The more you smoke, the more likely you are to get cancer." },
+            { ja: "健康より貴重なものはない。", en: "Nothing is more precious than health is." },
+            { ja: "私はほかのどの科目よりも英語が好きだ。", en: "I like English more than any other subject." },
+            { ja: "日本ほど物価が高い国はない。", en: "Prices are higher in Japan than in any other country." },
+            { ja: "日本では夏ほど雨が多い季節はない。", en: "In Japan it rains more in summer than in any other season." },
+            { ja: "もし健康を維持したいなら、君は運動をすべきだ。", en: "If you want to stay healthy, you should get exercise." },
+            { ja: "もし万が一日本で生まれていたら、彼は成功はできなかったろう。", en: "If he had been born in Japan, he would not have been successful." },
+            { ja: "私だったらそんなばかげたものは買わなかったろう。", en: "I would not have bought such a stupid thing." },
+            { ja: "彼は非常に空腹だったので冷蔵庫だって食べられそうだった。", en: "He was so hungry that he could have eaten even the refrigerator." },
+            { ja: "高校の頃もう少し勉強していたらなあと思います。", en: "I wish I had studied a little harder when I was in high school." },
+            { ja: "東京滞在をお楽しみいただければと思います。", en: "I hope you enjoy your stay in Tokyo." },
+            { ja: "彼らはあたかも自分たちの息子であるかのように私の世話をしてくれた。", en: "They took care of me as if I were their own son." },
+            { ja: "だれもが環境について真剣に考えるときが来ているのだ。", en: "It is high time everyone thought about the environment seriously." },
+            { ja: "台風で多くの人が家を壊された。", en: "Many houses were destroyed by the typhoon." },
+            { ja: "難民たちはできるだけ早く食料を供給されるべきだ。", en: "The refugees should be provided with food as soon as possible." },
+            { ja: "彼女は30分以上待たされたので、怒っていた。", en: "She was angry because she had been kept waiting for more than thirty minutes." },
+            { ja: "大きなビルが取り壊しの最中だったので、うるさかった。", en: "It was noisy because a big building was being pulled down." },
+            { ja: "彼と彼女の間には誤解があるように見える。", en: "It seems that there is a misunderstanding between him and her." },
+            { ja: "日本人はしばしば礼儀正しいと言われている。", en: "It is often said that Japanese people are polite." },
+            { ja: "この要塞は15世紀に建てられたと考えられている。", en: "It is thought that this fortress was built in the 15th century." },
+            { ja: "この国は急速に発展しているように見える。", en: "It seems that this country is developing rapidly." },
+            { ja: "子どもがこの川で泳ぐのは危険だ。", en: "It is dangerous for children to swim in this river." },
+            { ja: "彼女が試験に受かるのは確実だ。", en: "It is certain that she will pass the exam." },
+            { ja: "若者は大都会に住むのが便利だ。", en: "It is convenient for young people to live in big cities." },
+            { ja: "この携帯電話は老人でも使うのが簡単だ。", en: "This cell phone is easy even for old people to use." },
+            { ja: "彼女に本当のことを言わなかったなんて、君はばかだ。", en: "It was stupid of you not to tell her the truth." },
+            { ja: "あんなスピードで運転するなんて彼は無鉄砲だ。", en: "It was reckless of him to drive at such a speed." },
+            { ja: "彼女はとても一緒に働けないくらいわがままだ。", en: "She is too selfish to work with." },
+            { ja: "この地方は米が栽培できるくらい暖かい。", en: "This area is warm enough to grow rice in." },
+            { ja: "一生懸命勉強したにもかかわらず、彼の試験結果は期待したほどのものではなかった。", en: "He studied hard but the test results were not as good as he expected." },
+            { ja: "寝る前に歯を磨くこと。", en: "You must brush your teeth before going to bed." },
+            { ja: "彼女の講義はとても印象的で、聴衆はみな静かに聞き入った。", en: "Her lecture was so impressive that the audience listened to her silently." },
+            { ja: "長い間待たされるのはイライラする。", en: "It is irritating to be kept waiting for a long time." },
+            { ja: "彼は音楽を聞きながら勉強をするのが好きだ。", en: "He likes studying while listening to music." },
+            { ja: "彼はテレビをつけっぱなしにして眠ってしまった。", en: "He fell asleep while the TV was on." },
+            { ja: "何かの本でジョギングよりウォーキングのほうが身体によいと読んだことがあります。", en: "I have read in some book that walking is better for the health than jogging is." },
+            { ja: "水泳を始めたいのですが、何か私にアドバイスはありますか。", en: "I would like to take up swimming. Do you have any advice for me?" },
+            { ja: "日本人のほとんどは英語を6年以上学んでいる。", en: "Most Japanese people study English for more than six years." },
+            { ja: "しかし彼らの中でうまく話せる人はあまりいない。", en: "But few of them can speak it well." },
+            { ja: "嘘をつくのは悪いことだというのは子どもでも知っている。", en: "Even children know it is a bad thing to tell lies." },
+            { ja: "犬は飼い主が近くにいるときにしか吠えない。", en: "Dogs bark only when their owners are around." },
+            { ja: "外国語を学ぶときは文法を最初に学ぶべきだ。", en: "When you study a foreign language, you must learn the grammar first." },
+            { ja: "あの机の上の本を取ってもらえませんか。", en: "Could you pass me the book on the desk?" },
+            { ja: "お金が一番大事だと考える人もいる。", en: "Some people think that money is more important than anything else." },
+            { ja: "知らない人に紹介されたときは、相手の名前を覚えるようにしなければいけない。", en: "When you are introduced to someone, you have to remember their name." },
+            { ja: "この山の頂上からはきれいな景色が楽しめます。", en: "You can enjoy a beautiful view from the top of this mountain." },
+            { ja: "友達に電話するときには、その人の邪魔にならないよう気をつけなければならない。", en: "When you call a friend, you should be careful not to disturb them." }
+        ];
+
+        // Format data: add IDs and replace "、" with "，"
+        const quizData = rawData.map((item, index) => {
+            return {
+                id: String(index + 1).padStart(3, '0'),
+                ja: item.ja.replace(/、/g, '，'),
+                en: item.en
+            };
+        });
+
+        // ==========================================
+        // App State & Memory (In-Memory Session)
+        // ==========================================
+        // Record format: { "001": { seen: 0, wrong: 0 } }
+        let userStats = {}; 
+        
+        let currentQueue = [];
+        let currentIndex = 0;
+        let sessionMistakes = [];
+        let isWaitingForNext = false;
+
+        // ==========================================
+        // DOM Elements
+        // ==========================================
+        const screenMenu = document.getElementById('screen-menu');
+        const screenQuiz = document.getElementById('screen-quiz');
+        const screenResult = document.getElementById('screen-result');
+
+        const settingRangeStart = document.getElementById('setting-range-start');
+        const settingRangeEnd = document.getElementById('setting-range-end');
+        const rangeError = document.getElementById('range-error');
+        const settingCount = document.getElementById('setting-count');
+        const settingMode = document.getElementById('setting-mode');
+        
+        const quizProgress = document.getElementById('quiz-progress');
+        const quizId = document.getElementById('quiz-id');
+        const quizJa = document.getElementById('quiz-ja');
+        const quizInput = document.getElementById('quiz-input');
+        const quizFeedback = document.getElementById('quiz-feedback');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackCorrectAnswer = document.getElementById('feedback-correct-answer');
+        
+        const btnStart = document.getElementById('btn-start');
+        const btnCheck = document.getElementById('btn-check');
+        const btnNext = document.getElementById('btn-next');
+        const btnHome = document.getElementById('btn-home');
+
+        // ==========================================
+        // Helper Functions
+        // ==========================================
+        function showScreen(screen) {
+            screenMenu.classList.add('hidden-screen');
+            screenQuiz.classList.add('hidden-screen');
+            screenResult.classList.add('hidden-screen');
+            screen.classList.remove('hidden-screen');
+        }
+
+        function initStats() {
+            quizData.forEach(q => {
+                if (!userStats[q.id]) {
+                    userStats[q.id] = { seen: 0, wrong: 0 };
+                }
+            });
+        }
+
+        function initRangeSelectors() {
+            settingRangeStart.innerHTML = '';
+            settingRangeEnd.innerHTML = '';
+            quizData.forEach((q, index) => {
+                const optStart = document.createElement('option');
+                optStart.value = index;
+                optStart.textContent = `No. ${q.id}`;
+                settingRangeStart.appendChild(optStart);
+
+                const optEnd = document.createElement('option');
+                optEnd.value = index;
+                optEnd.textContent = `No. ${q.id}`;
+                if (index === quizData.length - 1) optEnd.selected = true; // デフォルトは最後の問題
+                settingRangeEnd.appendChild(optEnd);
+            });
+        }
+
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function generateQueue(startIdx, endIdx, countStr, mode) {
+            let pool = quizData.slice(startIdx, endIdx + 1);
+            
+            if (mode === 'sequential') {
+                // Do nothing, already sequential
+            } else if (mode === 'random') {
+                pool = shuffleArray(pool);
+            } else if (mode === 'weakness') {
+                // 優先度: 1.間違えた回数が多い 2.出題回数が少ない 3.ランダム
+                pool = shuffleArray(pool); // base shuffle for tie-breaking
+                pool.sort((a, b) => {
+                    const statsA = userStats[a.id];
+                    const statsB = userStats[b.id];
+                    
+                    // 1. Wrong count (Descending)
+                    if (statsB.wrong !== statsA.wrong) {
+                        return statsB.wrong - statsA.wrong;
+                    }
+                    // 2. Seen count (Ascending)
+                    return statsA.seen - statsB.seen;
+                });
+            }
+
+            const count = countStr === 'all' ? pool.length : parseInt(countStr, 10);
+            return pool.slice(0, Math.min(count, pool.length));
+        }
+
+        // ==========================================
+        // Quiz Flow
+        // ==========================================
+        function startQuiz() {
+            const startIdx = parseInt(settingRangeStart.value, 10);
+            const endIdx = parseInt(settingRangeEnd.value, 10);
+
+            // 範囲のバリデーション
+            if (startIdx > endIdx) {
+                rangeError.classList.remove('hidden');
+                return;
+            }
+            rangeError.classList.add('hidden');
+
+            initStats();
+            const countStr = settingCount.value;
+            const mode = settingMode.value;
+
+            currentQueue = generateQueue(startIdx, endIdx, countStr, mode);
+            
+            // 問題が0問になる場合は進めない
+            if (currentQueue.length === 0) return;
+
+            currentIndex = 0;
+            sessionMistakes = [];
+            
+            showScreen(screenQuiz);
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isWaitingForNext = false;
+            const q = currentQueue[currentIndex];
+            
+            // Increment seen stat
+            userStats[q.id].seen += 1;
+
+            quizProgress.textContent = `Question ${currentIndex + 1} / ${currentQueue.length}`;
+            quizId.textContent = `No. ${q.id}`;
+            quizJa.textContent = q.ja;
+            
+            quizInput.value = '';
+            quizInput.disabled = false;
+            quizInput.focus();
+
+            quizFeedback.classList.add('hidden');
+            btnCheck.classList.remove('hidden');
+            btnNext.classList.add('hidden');
+        }
+
+        function checkAnswer() {
+            if (isWaitingForNext) return;
+
+            const q = currentQueue[currentIndex];
+            // トリミングして、複数のスペースを一つにするなど最低限の正規化を行うか？
+            // 「一字一句」とのことなので、前後の空白除去のみ。
+            const userAnswer = quizInput.value.trim();
+            const correctAnswer = q.en;
+
+            const isCorrect = (userAnswer === correctAnswer);
+
+            quizInput.disabled = true;
+            quizFeedback.classList.remove('hidden');
+            quizFeedback.classList.remove('bg-red-50', 'bg-green-50', 'text-red-700', 'text-green-700');
+
+            if (isCorrect) {
+                quizFeedback.classList.add('bg-green-50', 'text-green-700');
+                feedbackTitle.textContent = "〇 正解！";
+                feedbackCorrectAnswer.textContent = "Perfect!";
+            } else {
+                userStats[q.id].wrong += 1;
+                sessionMistakes.push({ q: q, user: userAnswer });
+                
+                quizFeedback.classList.add('bg-red-50', 'text-red-700');
+                feedbackTitle.textContent = "× 不正解...";
+                feedbackCorrectAnswer.innerHTML = `正解: <span class="font-bold text-red-900">${correctAnswer}</span>`;
+            }
+
+            btnCheck.classList.add('hidden');
+            btnNext.classList.remove('hidden');
+            isWaitingForNext = true;
+            
+            // 次へボタンにフォーカスを移動
+            btnNext.focus();
+        }
+
+        function goNext() {
+            currentIndex++;
+            if (currentIndex < currentQueue.length) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            showScreen(screenResult);
+            
+            const total = currentQueue.length;
+            const mistakes = sessionMistakes.length;
+            const score = total - mistakes;
+
+            document.getElementById('result-score').textContent = `${score} / ${total} 問 正解`;
+
+            const mistakesList = document.getElementById('mistakes-list');
+            const mistakesTitle = document.getElementById('mistakes-title');
+            mistakesList.innerHTML = '';
+
+            if (mistakes === 0) {
+                mistakesTitle.textContent = "完璧です！全て正解しました🎉";
+            } else {
+                mistakesTitle.textContent = "間違えた問題の復習";
+                sessionMistakes.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = "bg-gray-50 p-4 rounded-xl border border-gray-200";
+                    li.innerHTML = `
+                        <div class="text-sm text-gray-500 mb-1">No. ${item.q.id}</div>
+                        <div class="font-bold text-gray-800 mb-2">${item.q.ja}</div>
+                        <div class="text-sm text-red-600 line-through mb-1">${item.user || "(未入力)"}</div>
+                        <div class="text-sm font-bold text-green-700">${item.q.en}</div>
+                    `;
+                    mistakesList.appendChild(li);
+                });
+            }
+        }
+
+        // ==========================================
+        // Event Listeners
+        // ==========================================
+        btnStart.addEventListener('click', startQuiz);
+        btnCheck.addEventListener('click', checkAnswer);
+        btnNext.addEventListener('click', goNext);
+        btnHome.addEventListener('click', () => showScreen(screenMenu));
+
+        // Enter key handling for input and next button
+        quizInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+
+        // Initialize state on load
+        initStats();
+        initRangeSelectors();
+
+    </script>
+</body>
+</html>
